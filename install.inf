@@ -1,0 +1,23 @@
+[info]
+title=PHP Go to Definition
+desc=Go to definition for PHP: functions, methods, properties, constants, classes
+type=cudatext-plugin
+subdir=cuda_php_goto_def
+homepage=https://github.com/ildarkhasanshin/cuda_php_goto_def
+
+[item1]
+section=events
+events=on_goto_def
+lexers=PHP
+
+[item2]
+section=commands
+caption=PHP Go to Definition\Go to definition
+method=run
+lexers=PHP
+
+[item3]
+section=commands
+caption=PHP Go to Definition\Config
+method=config
+menu=o
