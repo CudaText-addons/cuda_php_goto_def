@@ -113,7 +113,7 @@ def _prop_assign_positions(text, member):
     res = []
     for m in re.finditer(r'\$this\s*->\s*' + re.escape(member) + r'\s*=(?!=)', text):
         ln, col = _line_col(text, m.start())
-        res.append((ln, col, 'свойство'))
+        res.append((ln, col, 'property'))
     return res
 
 def _project_root(start):
@@ -231,7 +231,7 @@ class Command:
             if var == '$this' or var == '':
                 return 'member', enc
             guessed = _guess_var_class(cur_text, var)
-            return 'member', guessed  # None -> фолбэк на глобальный поиск
+            return 'member', guessed
 
         m2 = re.search(r'([A-Za-z_]\w*)\s*::\s*$', before)
         if m2:
@@ -264,29 +264,29 @@ class Command:
                     text = idx.cache.get(p) or _read(p)
                     for ln2, col2, lbl in _find_member_positions(text, cls, word):
                         hits.append((prio(p), p, ln2, col2, lbl))
-                if not hits:  # класс есть, члена не нашли — ведём к классу
+                if not hits:
                     for p, ln, col in idx.classes.get(cls, []):
-                        hits.append((prio(p), p, ln, col, 'класс ' + cls))
+                        hits.append((prio(p), p, ln, col, 'class ' + cls))
             if not hits:
                 for p, ln, col in idx.funcs.get(word, []):
-                    hits.append((prio(p), p, ln, col, 'функция'))
+                    hits.append((prio(p), p, ln, col, 'function'))
                 if cur_path and idx.cache.get(cur_path):
                     for ln, col, lbl in _prop_assign_positions(idx.cache[cur_path], word):
                         hits.append((0, cur_path, ln, col, lbl))
 
         elif kind == 'class':
             for p, ln, col in idx.classes.get(word, []):
-                hits.append((prio(p), p, ln, col, 'класс'))
+                hits.append((prio(p), p, ln, col, 'class'))
             if not hits:
                 for p, ln, col in idx.funcs.get(word, []):
-                    hits.append((prio(p), p, ln, col, 'функция'))
+                    hits.append((prio(p), p, ln, col, 'function'))
 
-        else:  # func
+        else:
             for p, ln, col in idx.funcs.get(word, []):
-                hits.append((prio(p), p, ln, col, 'функция'))
+                hits.append((prio(p), p, ln, col, 'function'))
             if not hits:
                 for p, ln, col in idx.classes.get(word, []):
-                    hits.append((prio(p), p, ln, col, 'класс'))
+                    hits.append((prio(p), p, ln, col, 'class'))
 
         hits.sort(key=lambda t: (t[0], t[2]))
         out, seen = [], set()
@@ -360,15 +360,17 @@ class Command:
             hits = self._resolve(word, kind, cls, cur_path, idx)
 
         if not hits:
-            msg_status('PHP Go to Definition: definition "%s" not found' % word)
+            msg_status('PHP Go to Definition: "%s" not found' % word)
             return True
 
         if len(hits) == 1:
             _, p, ln, col, lbl = hits[0]
+            if kind in ('member', 'static'):
+                word = cls
             self._jump(ed, p, ln, col, word)
             return True
 
-        items = ['%s   [%s, строка %d]' % (lbl, os.path.basename(p), ln + 1)
+        items = ['%s   [%s, line %d]' % (lbl, os.path.basename(p), ln + 1)
                  for (_, p, ln, col, lbl) in hits]
         r = dlg_menu(DMENU_LIST, items, caption='PHP Go to Definition: %s' % word)
         if r is None or r < 0:
